@@ -3,6 +3,7 @@ import express from 'express';
 import { PrismaClient } from '@prisma/client';
 import dotenv from 'dotenv';
 import candidateRoutes from './routes/candidateRoutes';
+import kanbanRoutes from './routes/kanbanRoutes';
 import { uploadFile } from './application/services/fileUploadService';
 import cors from 'cors';
 
@@ -16,7 +17,7 @@ declare global {
 }
 
 dotenv.config();
-const prisma = new PrismaClient();
+export const prisma = new PrismaClient();
 
 export const app = express();
 export default app;
@@ -35,6 +36,8 @@ app.use(cors({
   origin: 'http://localhost:3000',
   credentials: true
 }));
+
+app.use(kanbanRoutes);
 
 // Import and use candidateRoutes
 app.use('/candidates', candidateRoutes);
@@ -59,6 +62,8 @@ app.use((err: any, req: Request, res: Response, next: NextFunction) => {
   res.status(500).send('Something broke!');
 });
 
-app.listen(port, () => {
-  console.log(`Server is running at http://localhost:${port}`);
-});
+if (process.env.NODE_ENV !== 'test') {
+  app.listen(port, () => {
+    console.log(`Server is running at http://localhost:${port}`);
+  });
+}

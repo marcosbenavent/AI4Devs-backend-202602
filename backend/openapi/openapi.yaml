@@ -1,0 +1,160 @@
+openapi: 3.0.0
+info:
+  title: LTI Backend API — Kanban endpoints
+  version: 1.0.0
+  description: |
+    Contrato OpenAPI para la API del proyecto LTI (Lean Talent Intelligence).
+
+    Este fichero define el contrato oficial de los endpoints documentados aquí.
+    Cualquier cambio en rutas, parámetros, cuerpos o respuestas debe actualizarse
+    en este YAML y reflejarse de forma coherente en los validadores TypeScript
+    del backend (p. ej. esquemas Zod, Joi o equivalentes usados en las rutas).
+
+servers:
+  - url: http://localhost:3010
+    description: Servidor de desarrollo local
+
+paths:
+  /positions/{positionId}/candidates:
+    get:
+      summary: Lista candidatos asociados a una posición
+      description: Devuelve los candidatos de una vacante con nombre completo, nombre del paso actual del proceso y puntuación media de entrevistas.
+      operationId: getPositionCandidates
+      tags:
+        - Positions
+      parameters:
+        - $ref: '#/components/parameters/PositionId'
+      responses:
+        '200':
+          description: Lista de candidatos para la posición indicada.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CandidateSummary'
+        '400':
+          description: Solicitud inválida (p. ej. identificador mal formado).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Posición no encontrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /candidates/{candidateId}/stage:
+    put:
+      summary: Actualiza la etapa (paso de entrevista) de una candidatura
+      description: Establece el paso actual del proceso para una aplicación concreta del candidato.
+      operationId: updateCandidateStage
+      tags:
+        - Candidates
+      parameters:
+        - $ref: '#/components/parameters/CandidateId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StageUpdateRequest'
+      responses:
+        '200':
+          description: Etapa actualizada correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StageUpdateResponse'
+        '400':
+          description: Cuerpo inválido o datos inconsistentes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Candidato, candidatura o paso no encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  parameters:
+    PositionId:
+      name: positionId
+      in: path
+      required: true
+      description: Identificador numérico de la posición (vacante).
+      schema:
+        type: integer
+    CandidateId:
+      name: candidateId
+      in: path
+      required: true
+      description: Identificador numérico del candidato.
+      schema:
+        type: integer
+
+  schemas:
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: Mensaje descriptivo del error.
+
+    CandidateSummary:
+      type: object
+      required:
+        - fullName
+        - currentInterviewStep
+      properties:
+        fullName:
+          type: string
+          description: Nombre completo del candidato.
+        currentInterviewStep:
+          type: string
+          description: Nombre legible del paso actual en el proceso de entrevistas.
+        averageScore:
+          type: number
+          nullable: true
+          description: Media de puntuaciones de entrevistas; null si no aplica o no hay datos.
+
+    StageUpdateRequest:
+      type: object
+      required:
+        - applicationId
+        - interviewStepId
+      properties:
+        applicationId:
+          type: integer
+          description: Identificador de la candidatura (Application).
+        interviewStepId:
+          type: integer
+          description: Identificador del nuevo paso del flujo (InterviewStep).
+
+    StageUpdateResponse:
+      type: object
+      required:
+        - message
+        - application
+      properties:
+        message:
+          type: string
+        application:
+          type: object
+          required:
+            - id
+            - currentInterviewStep
+          properties:
+            id:
+              type: integer
+              description: Identificador de la candidatura actualizada.
+            currentInterviewStep:
+              type: string
+              description: Nombre del paso actual tras la actualización.
